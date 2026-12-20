@@ -1,7 +1,8 @@
 "use client";
+import PageHeader from "@/components/PageHeader";
 import { useState } from "react";
 import Link from "next/link";
-import axios from "axios";
+import { api, errorMessage } from "@/lib/api";
 import { Sparkles, Calendar, User, Compass } from "lucide-react";
 
 export default function NumerologyPage() {
@@ -14,11 +15,10 @@ export default function NumerologyPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const response = await axios.post("http://localhost:5000/api/numerology", { name, dob });
+      const response = await api.post("/api/numerology", { name, dob });
       setResult(response.data);
     } catch (error) {
-      console.error(error);
-      alert("Failed to compute numerology. Please verify if the backend is live.");
+      alert(errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -26,19 +26,7 @@ export default function NumerologyPage() {
 
   return (
     <div className="bg-[#030712] min-h-screen text-slate-100 font-sans selection:bg-gold selection:text-slate-900 flex flex-col">
-      <header className="border-b border-gold/10 px-6 py-4 bg-[#030712]/90 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="relative w-8 h-8 border border-gold rounded-full bg-[#050B14] flex items-center justify-center">
-              <span className="text-gold text-xs font-serif">✦</span>
-            </div>
-            <span className="font-serif text-sm font-bold tracking-[0.15em] text-white">JYOTISH MARM</span>
-          </Link>
-          <Link href="/" className="text-xs uppercase tracking-widest hover:text-gold text-slate-400 transition-colors">
-            Back to Home
-          </Link>
-        </div>
-      </header>
+      <PageHeader />
 
       <main className="flex-1 max-w-4xl mx-auto px-6 py-16 w-full space-y-12">
         <div className="text-center space-y-4">

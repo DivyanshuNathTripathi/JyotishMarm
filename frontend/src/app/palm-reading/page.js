@@ -1,7 +1,8 @@
 "use client";
+import PageHeader from "@/components/PageHeader";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import axios from "axios";
+import { api, errorMessage } from "@/lib/api";
 import { Compass, Sparkles, Camera, Upload, RefreshCw, RotateCw, Star, Heart, User, Activity } from "lucide-react";
 
 export default function PalmReadingPage() {
@@ -274,45 +275,41 @@ export default function PalmReadingPage() {
 
     let imageToSend = image;
 
-    // Perform canvas rotation translation so the backend vision AI receives the upright image
-    if (rotation !== 0) {
-      try {
-        imageToSend = await new Promise((resolve, reject) => {
-          const img = new Image();
-          img.onload = () => {
-            const tempCanvas = document.createElement("canvas");
-            const tempCtx = tempCanvas.getContext("2d");
-            
-            if (rotation === 90 || rotation === 270) {
-              tempCanvas.width = img.height;
-              tempCanvas.height = img.width;
-            } else {
-              tempCanvas.width = img.width;
-              tempCanvas.height = img.height;
-            }
-
-            tempCtx.translate(tempCanvas.width / 2, tempCanvas.height / 2);
-            tempCtx.rotate((rotation * Math.PI) / 180);
-            tempCtx.drawImage(img, -img.width / 2, -img.height / 2);
-
-            resolve(tempCanvas.toDataURL("image/jpeg"));
-          };
-          img.onerror = reject;
-          img.src = image;
-        });
-      } catch (err) {
-        console.error("Image rotation failure:", err);
-      }
+    // Rotate the photo upright and shrink it to at most 1600px on its longest side,
+    // so uploads stay small on mobile data and within the server's size limit.
+    try {
+      imageToSend = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const MAX_SIDE = 1600;
+          const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const sideways = rotation === 90 || rotation === 270;
+          const tempCanvas = document.createElement("canvas");
+          tempCanvas.width = sideways ? h : w;
+          tempCanvas.height = sideways ? w : h;
+          const tempCtx = tempCanvas.getContext("2d");
+          tempCtx.translate(tempCanvas.width / 2, tempCanvas.height / 2);
+          tempCtx.rotate((rotation * Math.PI) / 180);
+          tempCtx.drawImage(img, -w / 2, -h / 2, w, h);
+          resolve(tempCanvas.toDataURL("image/jpeg", 0.88));
+        };
+        img.onerror = reject;
+        img.src = image;
+      });
+    } catch (err) {
+      console.error("Image preparation failed:", err);
     }
 
     try {
-      const response = await axios.post("http://localhost:5000/api/palm-reading", { 
+      const response = await api.post("/api/palm-reading", { 
         image: imageToSend
       });
       setResult(response.data.analysis);
     } catch (err) {
       console.error(err);
-      const errMsg = err.response?.data?.error || "Failed to complete Vedic scan. Please ensure your image is clear and try again.";
+      const errMsg = errorMessage(err, "Failed to complete the palm scan. Please make sure your photo is clear and try again.");
       setErrorMsg(errMsg);
     } finally {
       setLoading(false);
@@ -322,19 +319,7 @@ export default function PalmReadingPage() {
 
   return (
     <div className="bg-[#030712] min-h-screen text-slate-100 font-sans selection:bg-gold selection:text-slate-900 flex flex-col">
-      <header className="border-b border-gold/10 px-6 py-4 bg-[#030712]/90 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="relative w-8 h-8 border border-gold rounded-full bg-[#050B14] flex items-center justify-center">
-              <span className="text-gold text-xs font-serif">✦</span>
-            </div>
-            <span className="font-serif text-sm font-bold tracking-[0.15em] text-white">JYOTISH MARM</span>
-          </Link>
-          <Link href="/" className="text-xs uppercase tracking-widest hover:text-gold text-slate-400 transition-colors">
-            Back to Home
-          </Link>
-        </div>
-      </header>
+      <PageHeader />
 
       <main className="flex-1 max-w-5xl mx-auto px-6 py-16 w-full space-y-12">
         

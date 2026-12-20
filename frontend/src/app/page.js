@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import AccountButton from "@/components/AccountButton";
 
 export default function Home() {
   return (
@@ -39,17 +40,7 @@ export default function Home() {
           </nav>
 
           {/* Right Action */}
-          <div>
-            <Link 
-              href="/signin" 
-              className="flex items-center gap-2 border border-gold/40 hover:border-gold px-4 py-2 rounded-md text-sm font-serif tracking-wider text-slate-300 hover:text-white transition-all hover:bg-gold/5"
-            >
-              <span>Sign In</span>
-              <svg className="w-4 h-4 text-gold" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-              </svg>
-            </Link>
-          </div>
+          <AccountButton />
         </div>
       </header>
 
@@ -505,7 +496,7 @@ export default function Home() {
             <ul className="space-y-2.5 text-sm">
               <li><Link href="/learning" className="hover:text-gold transition-colors">Learning Center</Link></li>
               <li><Link href="/blog" className="hover:text-gold transition-colors">Blog</Link></li>
-              <li><Link href="/guide" className="hover:text-gold transition-colors">Astrology Guide</Link></li>
+              <li><Link href="/learning" className="hover:text-gold transition-colors">Astrology Guide</Link></li>
               <li><Link href="/faq" className="hover:text-gold transition-colors">FAQ</Link></li>
             </ul>
           </div>

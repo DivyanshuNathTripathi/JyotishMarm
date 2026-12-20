@@ -1,5 +1,7 @@
 "use client";
+import PlaceInput from "@/components/PlaceInput";
 import { useState } from "react";
+import ProfilePicker from "@/components/ProfilePicker";
 import { User, Calendar, Clock, MapPin, Sparkles, Heart, Users } from "lucide-react";
 
 export default function KundliForm({ onSubmit, loading }) {
@@ -35,6 +37,7 @@ export default function KundliForm({ onSubmit, loading }) {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-10">
+        <ProfilePicker onPick={(p) => setPerson1((prev) => ({ ...prev, ...p }))} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           
           {/* Person 1 Card */}
@@ -80,13 +83,11 @@ export default function KundliForm({ onSubmit, loading }) {
               </div>
               <div>
                 <label className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-2 block">Birth Place</label>
-                <input
-                  type="text"
-                  required
+                <PlaceInput
                   value={person1.pob}
-                  onChange={(e) => setPerson1({ ...person1, pob: e.target.value })}
-                  className="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-amber-500/50 transition-all outline-none"
-                  placeholder="City, Country"
+                  lat={person1.lat}
+                  onChange={(place) => setPerson1((prev) => ({ ...prev, ...place }))}
+                  className="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-amber-500/50 transition-all outline-none" placeholder="City, Country"
                 />
               </div>
             </div>

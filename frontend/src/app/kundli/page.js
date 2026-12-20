@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import axios from "axios";
+import { api, errorMessage } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import KundliForm from "@/components/KundliForm";
 import { Compass } from "lucide-react";
@@ -12,13 +12,12 @@ export default function KundliPage() {
   const handleFormSubmit = async (formData) => {
     setLoading(true);
     try {
-      const response = await axios.post("http://localhost:5000/api/analyze", formData);
+      const response = await api.post("/api/analyze", formData);
       // Store result in local storage or state management for retrieval on /result page
       localStorage.setItem("kundli_result", JSON.stringify(response.data));
       router.push("/result");
     } catch (error) {
-      console.error("API Error:", error);
-      alert("Error generating report. Is the backend running?");
+      alert(errorMessage(error));
     } finally {
       setLoading(false);
     }

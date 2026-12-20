@@ -1,7 +1,10 @@
 "use client";
+import ProfilePicker from "@/components/ProfilePicker";
+import PlaceInput from "@/components/PlaceInput";
+import PageHeader from "@/components/PageHeader";
 import { useState } from "react";
 import Link from "next/link";
-import axios from "axios";
+import { api, errorMessage } from "@/lib/api";
 import { Compass, Sparkles, Calendar, Clock, MapPin, SearchCode } from "lucide-react";
 import NorthIndianChart from "@/components/NorthIndianChart";
 
@@ -14,11 +17,10 @@ export default function BirthChartPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const response = await axios.post("http://localhost:5000/api/birth-chart", formData);
+      const response = await api.post("/api/birth-chart", formData);
       setResult(response.data.astrology);
     } catch (error) {
-      console.error(error);
-      alert("Failed to calculate birth chart details. Please verify if the backend is live.");
+      alert(errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -26,19 +28,7 @@ export default function BirthChartPage() {
 
   return (
     <div className="bg-[#030712] min-h-screen text-slate-100 font-sans selection:bg-gold selection:text-slate-900 flex flex-col">
-      <header className="border-b border-gold/10 px-6 py-4 bg-[#030712]/90 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="relative w-8 h-8 border border-gold rounded-full bg-[#050B14] flex items-center justify-center">
-              <span className="text-gold text-xs font-serif">✦</span>
-            </div>
-            <span className="font-serif text-sm font-bold tracking-[0.15em] text-white">JYOTISH MARM</span>
-          </Link>
-          <Link href="/" className="text-xs uppercase tracking-widest hover:text-gold text-slate-400 transition-colors">
-            Back to Home
-          </Link>
-        </div>
-      </header>
+      <PageHeader />
 
       <main className="flex-1 max-w-5xl mx-auto px-6 py-16 w-full space-y-12">
         <div className="text-center space-y-4">
@@ -55,6 +45,7 @@ export default function BirthChartPage() {
           <div className="bg-slate-900/40 border border-slate-800 rounded-3xl p-8 backdrop-blur-sm max-w-xl mx-auto shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 left-0 w-1 h-full bg-gold/50"></div>
             <form onSubmit={handleSubmit} className="space-y-6">
+              <ProfilePicker onPick={(p) => setFormData((prev) => ({ ...prev, ...p }))} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
                   <label className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-2 block">Date of Birth</label>
@@ -88,13 +79,11 @@ export default function BirthChartPage() {
                 <label className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-2 block">Place of Birth</label>
                 <div className="relative">
                   <MapPin className="absolute left-4 top-3.5 h-5 w-5 text-slate-600" />
-                  <input
-                    type="text"
-                    required
+                  <PlaceInput
                     value={formData.pob}
-                    onChange={(e) => setFormData({ ...formData, pob: e.target.value })}
-                    className="w-full bg-slate-950/60 border border-slate-800 focus:border-gold rounded-xl pl-12 pr-4 py-3 text-sm text-white transition-colors outline-none"
-                    placeholder="City, State, Country"
+                    lat={formData.lat}
+                    onChange={(place) => setFormData((prev) => ({ ...prev, ...place }))}
+                    className="w-full bg-slate-950/60 border border-slate-800 focus:border-gold rounded-xl pl-12 pr-4 py-3 text-sm text-white transition-colors outline-none" placeholder="City, State, Country"
                   />
                 </div>
               </div>

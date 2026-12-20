@@ -22,6 +22,8 @@ export default function ResultPage() {
       router.push("/kundli");
       return;
     }
+    // localStorage is only readable in the browser, so it is loaded after the first render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setData(JSON.parse(storedData));
   }, [router]);
 

@@ -57,6 +57,12 @@ test('matchmaking needs both people', async () => {
   assert.equal(typeof res.body.score, 'number');
 });
 
+test('analyze accepts a partner with only name and date', async () => {
+  const { app } = buildTestApp();
+  const res = await request(app).post('/api/analyze').send({ person1: birth, person2: { name: 'Ravi', dob: '1994-01-02' } }).expect(200);
+  assert.equal(typeof res.body.compatibility.score, 'number');
+});
+
 test('numerology works without birth place', async () => {
   const { app } = buildTestApp();
   const res = await request(app).post('/api/numerology').send({ name: 'Asha', dob: '1995-05-15' }).expect(200);

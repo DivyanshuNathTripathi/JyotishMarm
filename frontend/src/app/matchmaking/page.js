@@ -1,7 +1,10 @@
 "use client";
+import ProfilePicker from "@/components/ProfilePicker";
+import PlaceInput from "@/components/PlaceInput";
+import PageHeader from "@/components/PageHeader";
 import { useState } from "react";
 import Link from "next/link";
-import axios from "axios";
+import { api, errorMessage } from "@/lib/api";
 import { Heart, Sparkles, User, Calendar, Clock, MapPin, Share2 } from "lucide-react";
 
 export default function MatchmakingPage() {
@@ -14,11 +17,10 @@ export default function MatchmakingPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const response = await axios.post("http://localhost:5000/api/matchmaking", { person1, person2 });
+      const response = await api.post("/api/matchmaking", { person1, person2 });
       setResult(response.data);
     } catch (error) {
-      console.error(error);
-      alert("Failed to compute matchmaking scores. Please verify if the backend is live.");
+      alert(errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -26,19 +28,7 @@ export default function MatchmakingPage() {
 
   return (
     <div className="bg-[#030712] min-h-screen text-slate-100 font-sans selection:bg-gold selection:text-slate-900 flex flex-col">
-      <header className="border-b border-gold/10 px-6 py-4 bg-[#030712]/90 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="relative w-8 h-8 border border-gold rounded-full bg-[#050B14] flex items-center justify-center">
-              <span className="text-gold text-xs font-serif">✦</span>
-            </div>
-            <span className="font-serif text-sm font-bold tracking-[0.15em] text-white">JYOTISH MARM</span>
-          </Link>
-          <Link href="/" className="text-xs uppercase tracking-widest hover:text-gold text-slate-400 transition-colors">
-            Back to Home
-          </Link>
-        </div>
-      </header>
+      <PageHeader />
 
       <main className="flex-1 max-w-6xl mx-auto px-6 py-16 w-full space-y-12">
         <div className="text-center space-y-4">
@@ -61,6 +51,7 @@ export default function MatchmakingPage() {
                 <h3 className="font-serif text-xl font-bold text-gold flex items-center gap-2">
                   <User size={18} /> First Profile (You)
                 </h3>
+                <ProfilePicker onPick={(p) => setPerson1((prev) => ({ ...prev, ...p }))} />
                 <div className="space-y-4">
                   <div>
                     <label className="text-[9px] uppercase tracking-widest text-slate-500 font-bold mb-1.5 block">Full Name</label>
@@ -90,10 +81,11 @@ export default function MatchmakingPage() {
                   </div>
                   <div>
                     <label className="text-[9px] uppercase tracking-widest text-slate-500 font-bold mb-1.5 block">Place of Birth</label>
-                    <input
-                      type="text" required placeholder="City, Country"
-                      value={person1.pob} onChange={(e) => setPerson1({ ...person1, pob: e.target.value })}
-                      className="w-full bg-slate-950/60 border border-slate-800 focus:border-gold rounded-xl px-4 py-2.5 text-sm text-white transition-colors outline-none"
+                    <PlaceInput
+                      value={person1.pob}
+                      lat={person1.lat}
+                      onChange={(place) => setPerson1((prev) => ({ ...prev, ...place }))}
+                      className="w-full bg-slate-950/60 border border-slate-800 focus:border-gold rounded-xl px-4 py-2.5 text-sm text-white transition-colors outline-none" placeholder="City, Country"
                     />
                   </div>
                 </div>
@@ -105,6 +97,7 @@ export default function MatchmakingPage() {
                 <h3 className="font-serif text-xl font-bold text-rose-400 flex items-center gap-2">
                   <Heart size={18} className="fill-rose-500/10" /> Second Profile (Partner)
                 </h3>
+                <ProfilePicker onPick={(p) => setPerson2((prev) => ({ ...prev, ...p }))} />
                 <div className="space-y-4">
                   <div>
                     <label className="text-[9px] uppercase tracking-widest text-slate-500 font-bold mb-1.5 block">Full Name</label>
@@ -134,10 +127,11 @@ export default function MatchmakingPage() {
                   </div>
                   <div>
                     <label className="text-[9px] uppercase tracking-widest text-slate-500 font-bold mb-1.5 block">Place of Birth</label>
-                    <input
-                      type="text" required placeholder="City, Country"
-                      value={person2.pob} onChange={(e) => setPerson2({ ...person2, pob: e.target.value })}
-                      className="w-full bg-slate-950/60 border border-slate-800 focus:border-rose-500/50 rounded-xl px-4 py-2.5 text-sm text-white transition-colors outline-none"
+                    <PlaceInput
+                      value={person2.pob}
+                      lat={person2.lat}
+                      onChange={(place) => setPerson2((prev) => ({ ...prev, ...place }))}
+                      className="w-full bg-slate-950/60 border border-slate-800 focus:border-rose-500/50 rounded-xl px-4 py-2.5 text-sm text-white transition-colors outline-none" placeholder="City, Country"
                     />
                   </div>
                 </div>

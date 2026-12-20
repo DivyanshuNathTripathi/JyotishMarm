@@ -71,7 +71,10 @@ function astroRoutes({ kundli, ai, places, limits }) {
   // Older combined endpoint, still used by the /kundli page.
   router.post('/analyze', limits.ai, async (req, res) => {
     const person1 = parse(namedBirthSchema, req.body?.person1);
-    const person2 = req.body?.person2?.dob ? parse(namedBirthSchema, req.body.person2) : undefined;
+    // The partner is only used for numerology here, so name and date are enough.
+    const person2 = req.body?.person2?.dob
+      ? parse(z.object({ name: z.string().trim().min(1, 'Partner name is required.').max(100), dob: dateString }), req.body.person2)
+      : undefined;
     const astrology = await kundli(person1);
     const numerology = { p1: numerologyOf(person1.dob) };
     let compatibility = null;
