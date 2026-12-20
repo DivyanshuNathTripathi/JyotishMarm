@@ -1,59 +1,45 @@
 const axios = require('axios');
-require('dotenv').config();
+const { config } = require('../config');
+const { AppError } = require('../lib/errors');
 
 let cachedToken = null;
-let tokenExpiry = null;
+let tokenExpiry = 0;
 
-/**
- * Gets a fresh OAuth2 Access Token from Prokerala.
- */
-const getAccessToken = async () => {
-  const CLIENT_ID = (process.env.PROKERALA_CLIENT_ID || "").trim();
-  const CLIENT_SECRET = (process.env.PROKERALA_CLIENT_SECRET || "").trim();
-
-  if (!CLIENT_ID || !CLIENT_SECRET) {
-    throw new Error('Prokerala API credentials are missing in .env');
+async function getAccessToken() {
+  const { clientId, clientSecret } = config.prokerala;
+  if (!clientId || !clientSecret) {
+    throw new AppError(503, 'The chart service is not configured.', 'prokerala_not_configured');
   }
-
-  if (cachedToken && tokenExpiry && Date.now() < tokenExpiry) {
-    return cachedToken;
-  }
+  if (cachedToken && Date.now() < tokenExpiry) return cachedToken;
 
   try {
-    const body = `grant_type=client_credentials&client_id=${CLIENT_ID}&client_secret=${CLIENT_SECRET}`;
-
-    const response = await axios.post('https://api.prokerala.com/token', body, {
-      headers: { 
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'Mozilla/5.0 (Vedic-App)'
-      }
+    const body = new URLSearchParams({ grant_type: 'client_credentials', client_id: clientId, client_secret: clientSecret });
+    const response = await axios.post('https://api.prokerala.com/token', body.toString(), {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      timeout: 10000,
     });
-
     cachedToken = response.data.access_token;
-    tokenExpiry = Date.now() + (response.data.expires_in * 1000) - 60000;
-    console.log('Prokerala Token Refreshed successfully');
+    tokenExpiry = Date.now() + response.data.expires_in * 1000 - 60000;
     return cachedToken;
   } catch (error) {
-    console.error('Prokerala Auth Critical Error:', JSON.stringify(error.response?.data || error.message, null, 2));
-    throw new Error('Failed to authenticate with Prokerala API');
+    console.error('Prokerala auth failed:', error.response?.status || error.message);
+    throw new AppError(502, 'The chart service is unavailable right now. Please try again shortly.', 'prokerala_unavailable');
   }
-};
+}
 
-/**
- * Fetches data from a specific Prokerala Astrology endpoint.
- */
-const fetchProkeralaData = async (endpoint, params) => {
+async function fetchProkeralaData(endpoint, params) {
   const token = await getAccessToken();
   try {
     const response = await axios.get(`https://api.prokerala.com/v2/astrology/${endpoint}`, {
       params,
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
+      timeout: 15000,
     });
     return response.data.data;
   } catch (error) {
-    console.error(`Prokerala API Error [${endpoint}]:`, JSON.stringify(error.response?.data || error.message, null, 2));
-    throw error;
+    console.error(`Prokerala ${endpoint} failed:`, error.response?.status || error.message);
+    throw new AppError(502, 'The chart service is unavailable right now. Please try again shortly.', 'prokerala_unavailable');
   }
-};
+}
 
 module.exports = { fetchProkeralaData };

@@ -1,99 +1,94 @@
-const axios = require('axios');
+const crypto = require('crypto');
 const { fetchProkeralaData } = require('../services/prokerala');
+const { resolveBirthPlace, localDatetime } = require('../services/geo');
+const { AppError } = require('../lib/errors');
 
-/**
- * Geocode a place name into latitude and longitude using OpenStreetMap Nominatim.
- */
-const geocode = async (pob) => {
-  try {
-    const response = await axios.get('https://nominatim.openstreetmap.org/search', {
-      params: { q: pob, format: 'json', limit: 1 },
-      headers: { 'User-Agent': 'JyotishMarm-App' }
-    });
-    if (response.data && response.data.length > 0) {
-      return { lat: response.data[0].lat, lng: response.data[0].lon };
-    }
-    return { lat: "28.6139", lng: "77.2090" }; 
-  } catch (error) {
-    return { lat: "28.6139", lng: "77.2090" };
-  }
-};
+const ZODIAC_SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+const PLANETS = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'];
+const DEFAULT_TIME = '12:00';
+const AYANAMSA_LAHIRI = 1;
 
-/**
- * Aggregates data from multiple Prokerala endpoints for a complete Vedic profile.
- */
-const getFullKundliData = async (dob, tob, pob) => {
-  const { lat, lng } = await geocode(pob);
-  // Defaulting to IST (+05:30)
-  const datetime = `${dob}T${tob}:00+05:30`;
-  const coordinates = `${lat},${lng}`;
-  const commonParams = { datetime, coordinates, ayanamsa: 1, la: 'en' };
+const nameOf = (v) => (v && typeof v === 'object' ? v.name : v) ?? null;
 
-  console.log('Initiating Prokerala Pipeline with:', JSON.stringify(commonParams, null, 2));
-
-  try {
-    // Call available endpoints in parallel
-    const [birthDetails, planetPositions] = await Promise.all([
-      fetchProkeralaData('birth-details', commonParams),
-      fetchProkeralaData('planet-position', commonParams)
-    ]);
-
-    // 1. Process Birth Details (Panchang Basics)
-    const panchang = {
-      nakshatra: birthDetails.nakshatra.name,
-      tithi: birthDetails.tithi.name,
-      yoga: birthDetails.yoga.name,
-      karana: birthDetails.karana.name,
-      rashi: birthDetails.moon_sign.name
-    };
-
-    // 2. Process Planet Positions
-    const desiredPlanets = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'];
-    const planets = planetPositions
-      .filter(p => desiredPlanets.includes(p.name))
-      .map(p => ({
-        name: p.name,
-        sign: p.details.sign,
-        degree: parseFloat(p.details.degree).toFixed(2),
-        house: p.details.house,
-        is_retrograde: p.details.is_retrograde
-      }));
-
-    // 3. Process Ascendant
-    const asc = planetPositions.find(p => p.name === 'Ascendant');
-    const ascendant = {
-      name: 'Ascendant',
-      sign: asc?.details.sign || 'Aries',
-      degree: parseFloat(asc?.details.degree || 0).toFixed(2)
-    };
-
-    // 4. Build Whole Sign House System (Vedic standard)
-    const zodiacSigns = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
-    const idx = zodiacSigns.indexOf(ascendant.sign);
-    
-    const houses = Array.from({ length: 12 }, (_, i) => {
-      const hNum = i + 1;
-      const hSign = zodiacSigns[(idx + i) % 12];
-      const occupants = planets.filter(p => p.house === hNum).map(p => p.name);
-      return { house: hNum, sign: hSign, occupants };
-    });
-
-    return { panchang, ascendant, planets, houses };
-
-  } catch (error) {
-    console.error('Prokerala Pipeline Error:', error.message);
-    return getMockKundliData(dob, tob, pob);
-  }
-};
-
-const getMockKundliData = (dob, tob, pob) => {
-  // Keeping original mock structure but with new panchang key
+/** Read a planet entry in either Prokerala shape: `details.{sign,house,degree}` or `rasi`/`position`. */
+function readPlanet(p) {
+  const d = p.details || {};
   return {
-    panchang: { nakshatra: "Rohini", tithi: "Purnima", yoga: "Siddha", karana: "Bava", rashi: "Taurus" },
-    ascendant: { name: "Ascendant", sign: "Leo", degree: "12.50" },
-    planets: [{ name: "Sun", sign: "Leo", degree: "10.00", house: 1 }],
-    houses: Array.from({length:12}, (_,i) => ({ house: i+1, sign: "Leo", occupants: [] }))
+    name: p.name,
+    sign: nameOf(d.sign ?? p.rasi ?? p.sign),
+    degree: Number(d.degree ?? p.degree),
+    house: Number(d.house ?? p.position ?? p.house),
+    is_retrograde: Boolean(d.is_retrograde ?? p.is_retrograde),
   };
-};
+}
 
-module.exports = { getFullKundliData };
+/** Shape Prokerala's birth-details and planet-position responses into our chart. */
+function buildChart(birthDetails, planetPositions) {
+  const list = Array.isArray(planetPositions) ? planetPositions : planetPositions?.planet_position;
+  const all = (list || []).map(readPlanet);
+  const asc = all.find((p) => p.name === 'Ascendant');
+  const planets = all
+    .filter((p) => PLANETS.includes(p.name))
+    .map((p) => ({ ...p, degree: p.degree.toFixed(2) }));
+
+  if (!asc || !ZODIAC_SIGNS.includes(asc.sign) || planets.length !== PLANETS.length
+      || planets.some((p) => !ZODIAC_SIGNS.includes(p.sign) || !(p.house >= 1 && p.house <= 12))) {
+    throw new AppError(502, 'The chart service returned incomplete data. Please try again shortly.', 'chart_incomplete');
+  }
+
+  const panchang = {
+    nakshatra: nameOf(birthDetails?.nakshatra),
+    tithi: nameOf(birthDetails?.tithi),
+    yoga: nameOf(birthDetails?.yoga),
+    karana: nameOf(birthDetails?.karana),
+    rashi: nameOf(birthDetails?.moon_sign ?? birthDetails?.chandra_rasi),
+  };
+
+  const ascendant = { name: 'Ascendant', sign: asc.sign, degree: asc.degree.toFixed(2) };
+
+  // Whole Sign houses (Vedic standard).
+  const ascIndex = ZODIAC_SIGNS.indexOf(ascendant.sign);
+  const houses = Array.from({ length: 12 }, (_, i) => ({
+    house: i + 1,
+    sign: ZODIAC_SIGNS[(ascIndex + i) % 12],
+    occupants: planets.filter((p) => p.house === i + 1).map((p) => p.name),
+  }));
+
+  return { panchang, ascendant, planets, houses };
+}
+
+/**
+ * Compute a Vedic chart for the given birth details.
+ * `cache` is optional; when given, results are reused for the same moment and place.
+ * Throws AppError when the place or the chart service fails; never returns placeholder data.
+ */
+async function getFullKundliData({ dob, tob, pob, lat, lng }, { cache } = {}) {
+  const location = await resolveBirthPlace({ pob, lat, lng });
+  const time = tob || DEFAULT_TIME;
+  const datetime = localDatetime(dob, time, location.timezone);
+  const coordinates = `${location.lat.toFixed(4)},${location.lng.toFixed(4)}`;
+  const params = { datetime, coordinates, ayanamsa: AYANAMSA_LAHIRI, la: 'en' };
+
+  const birth = {
+    place: location.place,
+    lat: location.lat,
+    lng: location.lng,
+    timezone: location.timezone,
+    datetime,
+    timeKnown: Boolean(tob),
+  };
+
+  const key = crypto.createHash('sha256').update(`v1|${datetime}|${coordinates}|${AYANAMSA_LAHIRI}`).digest('hex');
+  const cached = cache ? await cache.get(key) : null;
+  if (cached) return { ...cached, birth };
+
+  const [birthDetails, planetPositions] = await Promise.all([
+    fetchProkeralaData('birth-details', params),
+    fetchProkeralaData('planet-position', params),
+  ]);
+  const chart = buildChart(birthDetails, planetPositions);
+  if (cache) await cache.set(key, chart);
+  return { ...chart, birth };
+}
+
+module.exports = { getFullKundliData, buildChart };
