@@ -21,10 +21,6 @@ const config = {
     twilioAuthToken: env.TWILIO_AUTH_TOKEN || '',
     twilioFrom: env.TWILIO_FROM || '',
   },
-  prokerala: {
-    clientId: (env.PROKERALA_CLIENT_ID || '').trim(),
-    clientSecret: (env.PROKERALA_CLIENT_SECRET || '').trim(),
-  },
   groq: {
     apiKey: env.GROQ_API_KEY || '',
     model: env.GROQ_MODEL || 'llama-3.3-70b-versatile',

@@ -20,14 +20,31 @@ const toText = (val) => {
   return JSON.stringify(val);
 };
 
-function buildReportPrompt({ person1, person2, astrology, numerology, compatibility }) {
+const LANGUAGE_RULE = {
+  en: 'Write every text value in clear, simple English.',
+  hi: 'Write every text value in simple Hindi using Devanagari script. Keep the JSON keys in English.',
+};
+
+function describeChart(astrology) {
+  const lines = [
+    `- Rashi (Moon sign): ${astrology.panchang.rashi}, Nakshatra: ${astrology.panchang.nakshatra}`,
+    `- Tithi: ${astrology.panchang.tithi}, Yoga: ${astrology.panchang.yoga}`,
+    `- Ascendant (Lagna): ${astrology.ascendant.sign} at ${astrology.ascendant.degree}°`,
+    `- Planets: ${astrology.planets.map((p) => `${p.name} in ${p.sign} (house ${p.house}${p.is_retrograde ? ', retrograde' : ''}${p.dignity ? `, ${p.dignity}` : ''})`).join('; ')}`,
+  ];
+  if (astrology.dasha?.current) {
+    const c = astrology.dasha.current;
+    lines.push(`- Current Vimshottari dasha: ${c.maha} mahadasha, ${c.antar} antardasha`);
+  }
+  if (astrology.yogas?.length) lines.push(`- Yogas present: ${astrology.yogas.map((y) => y.id).join(', ')}`);
+  return lines.join('\n    ');
+}
+
+function buildReportPrompt({ person1, person2, astrology, numerology, compatibility, lang = 'en' }) {
   let prompt = `
     You are a professional Vedic Astrologer. Analyze the following birth data:
     - Name: ${person1.name}
-    - Rashi: ${astrology.panchang.rashi}, Nakshatra: ${astrology.panchang.nakshatra}
-    - Tithi: ${astrology.panchang.tithi}, Yoga: ${astrology.panchang.yoga}
-    - Ascendant (Lagna): ${astrology.ascendant.sign} at ${astrology.ascendant.degree}°
-    - Planetary Placements: ${JSON.stringify(astrology.planets)}
+    ${describeChart(astrology)}
     - Numerology: Mulyank ${numerology.p1.mulyank}, Bhagyank ${numerology.p1.bhagyank}
 
     Provide a detailed report in strict JSON:
@@ -43,11 +60,13 @@ function buildReportPrompt({ person1, person2, astrology, numerology, compatibil
     prompt += `
     COMPATIBILITY MODE:
     - Partner: ${person2.name} (Mulyank: ${numerology.p2.mulyank}, Bhagyank: ${numerology.p2.bhagyank})
-    - Compatibility Score: ${compatibility.score}/100
+    - ${compatibility.gunaMilan ? `Ashtakoot Guna Milan: ${compatibility.gunaMilan.total}/36 (${compatibility.gunaMilan.kootas.map((k) => `${k.id} ${k.points}/${k.max}`).join(', ')})` : `Compatibility Score: ${compatibility.score}/100`}
+    ${compatibility.manglik ? `- Manglik: ${person1.name} ${compatibility.manglik.boy}, ${person2.name} ${compatibility.manglik.girl}` : ''}
     - compatibility_desc: Overall relationship summary.
     - compatibility_details: { communication, emotional_bond, shared_goals }
     `;
   }
+  prompt += `\n    ${LANGUAGE_RULE[lang] || LANGUAGE_RULE.en}`;
   return prompt;
 }
 
@@ -184,4 +203,4 @@ async function generatePalmReading(dataUrl) {
   throw new AppError(502, 'Palm reading is unavailable right now. Please try again shortly.', 'ai_unavailable');
 }
 
-module.exports = { generateAstrologyReport, generatePalmReading, parseImageDataUrl };
+module.exports = { generateAstrologyReport, generatePalmReading, parseImageDataUrl, buildReportPrompt };

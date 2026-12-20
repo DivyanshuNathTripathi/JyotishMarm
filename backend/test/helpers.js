@@ -1,18 +1,12 @@
 const { createApp } = require('../app');
 const { createAuthService } = require('../services/auth');
+const { computeChart, fullKundli } = require('../astro');
 
 const testConfig = {
   isProduction: false,
   trustProxy: 0,
   corsOrigins: ['http://localhost:3000'],
   sessionDays: 30,
-};
-
-const sampleChart = {
-  panchang: { nakshatra: 'Rohini', tithi: 'Purnima', yoga: 'Siddha', karana: 'Bava', rashi: 'Vrishabha' },
-  ascendant: { name: 'Ascendant', sign: 'Leo', degree: '12.50' },
-  planets: [{ name: 'Sun', sign: 'Taurus', degree: '0.50', house: 10, is_retrograde: false }],
-  houses: [],
 };
 
 /** Build the app with fakes; pass overrides for any dependency. */
@@ -34,7 +28,12 @@ function buildTestApp(overrides = {}) {
     config: testConfig,
     pool,
     auth,
-    kundli: async (birth) => ({ ...sampleChart, birth: { place: birth.pob, timezone: 'Asia/Kolkata' } }),
+    // The real chart engine, with the place fixed to New Delhi so tests need no geocoder.
+    kundli: async (birth, options = {}) => {
+      const date = new Date(`${birth.dob}T${birth.tob || '12:00'}:00+05:30`);
+      const chart = options.full ? fullKundli(date, 28.6139, 77.209) : computeChart(date, 28.6139, 77.209);
+      return { ...chart, birth: { place: birth.pob, timezone: 'Asia/Kolkata' } };
+    },
     ai: {
       generateAstrologyReport: async () => ({ personality: 'p', career: 'c', remedies: [] }),
       generatePalmReading: async () => ({ lifeLine: { reading: 'r' } }),
@@ -46,4 +45,4 @@ function buildTestApp(overrides = {}) {
   return { app, sent };
 }
 
-module.exports = { buildTestApp, sampleChart };
+module.exports = { buildTestApp };

@@ -1,12 +1,12 @@
 const { config, assertProductionConfig } = require('./config');
 const { createApp } = require('./app');
 const { createPool, migrate } = require('./services/db');
-const { createChartCache } = require('./services/chartCache');
 const { createAuthService } = require('./services/auth');
 const { createSmsSender } = require('./services/sms');
 const { searchPlaces, resolveBirthPlace } = require('./services/geo');
 const { getFullKundliData } = require('./utils/astrology');
 const ai = require('./services/ai');
+const { saturnStays } = require('./astro/transits');
 
 async function main() {
   assertProductionConfig();
@@ -15,10 +15,9 @@ async function main() {
   if (pool) {
     await migrate(pool);
   } else {
-    console.warn('DATABASE_URL is not set: sign-in and saved profiles are disabled, charts are cached in memory.');
+    console.warn('DATABASE_URL is not set: sign-in and saved profiles are disabled.');
   }
 
-  const cache = createChartCache(pool);
   const auth = createAuthService({
     pool,
     sendSms: createSmsSender(config.sms, { isProduction: config.isProduction }),
@@ -31,10 +30,13 @@ async function main() {
     config,
     pool,
     auth,
-    kundli: (birth) => getFullKundliData(birth, { cache }),
+    kundli: (birth, options) => getFullKundliData(birth, options),
     ai,
     places: { search: searchPlaces, resolve: resolveBirthPlace },
   });
+
+  // Build the shared Saturn transit table now, so the first report request is not slowed.
+  saturnStays();
 
   app.listen(config.port, '0.0.0.0', () => {
     console.log(`JyotishMarm API listening on port ${config.port}`);

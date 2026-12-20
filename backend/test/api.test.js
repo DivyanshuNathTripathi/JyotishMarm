@@ -9,7 +9,8 @@ const birth = { name: 'Asha', dob: '1995-05-15', tob: '10:30', pob: 'New Delhi' 
 test('birth chart returns the computed chart', async () => {
   const { app } = buildTestApp();
   const res = await request(app).post('/api/birth-chart').send(birth).expect(200);
-  assert.equal(res.body.astrology.ascendant.sign, 'Leo');
+  assert.equal(res.body.astrology.planets.length, 9);
+  assert.equal(res.body.astrology.houses.length, 12);
   assert.equal(res.body.astrology.birth.timezone, 'Asia/Kolkata');
 });
 
@@ -53,8 +54,32 @@ test('hides unexpected errors behind a generic message', async () => {
 test('matchmaking needs both people', async () => {
   const { app } = buildTestApp();
   await request(app).post('/api/matchmaking').send({ person1: birth }).expect(400);
-  const res = await request(app).post('/api/matchmaking').send({ person1: birth, person2: { ...birth, name: 'Ravi' } }).expect(200);
-  assert.equal(typeof res.body.score, 'number');
+  const res = await request(app).post('/api/matchmaking')
+    .send({ person1: { ...birth, name: 'Ravi' }, person2: { ...birth, dob: '1996-11-02' } }).expect(200);
+  assert.equal(res.body.gunaMilan.kootas.length, 8);
+  assert.equal(res.body.gunaMilan.max, 36);
+  assert.ok(['high', 'mild', 'cancelled', 'none'].includes(res.body.manglik.boy));
+  assert.equal(typeof res.body.manglik.compatible, 'boolean');
+});
+
+test('full Kundli report has every section', async () => {
+  const { app } = buildTestApp();
+  const res = await request(app).post('/api/kundli').send(birth).expect(200);
+  const a = res.body.astrology;
+  assert.deepEqual(a.vargas.map((v) => v.id), ['D1', 'D2', 'D3', 'D7', 'D9', 'D10', 'D12']);
+  assert.equal(a.dasha.mahadashas.length, 9);
+  assert.ok(a.dasha.current.maha);
+  assert.deepEqual(Object.keys(a.doshas).sort(), ['kaalSarp', 'manglik', 'pitra', 'sadeSati']);
+  assert.ok(Array.isArray(a.yogas));
+  assert.equal(a.ashtakavarga.total, 337);
+});
+
+test('AI endpoints accept only English or Hindi', async () => {
+  let seen;
+  const { app } = buildTestApp({ ai: { generateAstrologyReport: async (d) => { seen = d.lang; return {}; } } });
+  await request(app).post('/api/kundli/interpretation').send({ ...birth, lang: 'hi' }).expect(200);
+  assert.equal(seen, 'hi');
+  await request(app).post('/api/predictions').send({ ...birth, lang: 'fr' }).expect(400);
 });
 
 test('analyze accepts a partner with only name and date', async () => {
