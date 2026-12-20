@@ -6,7 +6,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { api, errorMessage } from "@/lib/api";
 import { Compass, Sparkles, Calendar, Clock, MapPin, SearchCode } from "lucide-react";
-import NorthIndianChart from "@/components/NorthIndianChart";
+import ChartSvg from "@/components/kundli/ChartSvg";
 
 export default function BirthChartPage() {
   const [formData, setFormData] = useState({ dob: "", tob: "", pob: "" });
@@ -118,7 +118,7 @@ export default function BirthChartPage() {
               {/* Left Column: Visual Chart */}
               <div className="lg:col-span-5 space-y-6">
                 <h3 className="font-serif text-2xl font-bold text-white text-center">North Indian Lagna Chart</h3>
-                <NorthIndianChart houses={result.houses} />
+                <ChartSvg houses={result.houses} retro={new Set(result.planets.filter((p) => p.is_retrograde && !["Rahu", "Ketu"].includes(p.name)).map((p) => p.name))} />
                 
                 {/* Panchang table */}
                 <div className="bg-slate-900/30 border border-slate-800 rounded-2xl p-6 space-y-4">

@@ -7,9 +7,10 @@ JyotishMarm is a production-quality Vedic Astrology MVP that provides personaliz
 ```
 JyotishMarm/
 ├── backend/            # Express.js Server
+│   ├── astro/          # Chart engine: positions, vargas, dasha, doshas, yogas, Ashtakavarga, Guna Milan
 │   ├── routes/         # HTTP endpoints (astrology, auth, profiles)
-│   ├── services/       # Prokerala, AI, places/time zones, database, SMS, auth
-│   ├── utils/          # Chart shaping, numerology, interpretation text
+│   ├── services/       # AI, places/time zones, database, SMS, auth
+│   ├── utils/          # Birth details to chart, numerology, interpretation text
 │   ├── db/migrations/  # SQL migrations, applied on start
 │   ├── test/           # node:test suite
 │   ├── app.js          # Express app factory
@@ -29,7 +30,7 @@ JyotishMarm/
 ### Prerequisites
 - Node.js 20 or newer
 - PostgreSQL 14 or newer (for sign-in and saved profiles). `docker compose up -d` starts one locally.
-- API keys: Prokerala (charts), Groq (AI reports), and Gemini or Groq (palm reading)
+- API keys: Groq (AI reports) and Gemini or Groq (palm reading). Charts need no API key.
 
 ### 1. Configure
 ```bash
@@ -65,8 +66,18 @@ TEST_DATABASE_URL=postgres://jyotishmarm:jyotishmarm@localhost:5432/jyotishmarm_
 - Have a lawyer review the Privacy Policy and Terms pages.
 
 ## Features
-- **Kundli**: planets, ascendant, whole-sign houses and panchang from Prokerala, with the birth time zone and historical offset worked out from the birth place. Results are cached.
-- **AI predictions and matchmaking** via Groq.
+- **Kundli report** (`/kundli`), calculated in `backend/astro/` with no paid API:
+  - Planets, ascendant and Rahu/Ketu (sidereal, Lahiri ayanamsa, whole-sign houses), with nakshatra, pada and dignity
+  - Panchang at birth: tithi, nakshatra, yoga, karana and weekday (counted from sunrise)
+  - Divisional charts D1, D2, D3, D7, D9, D10 and D12
+  - Vimshottari maha, antar and pratyantar dashas with the period running now
+  - Manglik, Kaal Sarp, Pitra and Sade Sati (every period in a lifetime, plus Dhaiya)
+  - Common yogas: Gajakesari, Budhaditya, Pancha Mahapurusha, Raja, Dhana, Kemadruma and more
+  - Bhinna and Sarva Ashtakavarga
+  - English or Hindi, and Download PDF (prints a clean A4 report)
+  - Birth time zones, including historical offsets, are worked out from the birth place
+- **Kundli matching**: Ashtakoot Guna Milan out of 36 with all eight kootas, Nadi and Bhakoot dosha, and a Manglik check.
+- **AI predictions** via Groq, in English or Hindi, using the chart, current dasha and yogas.
 - **Palm reading** from a photo via Gemini or Groq vision. If no model can read the photo, the user gets an error, never an invented reading.
 - **Numerology**: Mulyank and Bhagyank.
 - **Accounts**: sign-in with a one-time SMS code and saved birth profiles for the family.

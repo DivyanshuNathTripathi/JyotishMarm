@@ -62,6 +62,15 @@ test('matchmaking needs both people', async () => {
   assert.equal(typeof res.body.manglik.compatible, 'boolean');
 });
 
+test('matchmaking still returns Guna Milan when the AI is down', async () => {
+  const { app } = buildTestApp({ ai: { generateAstrologyReport: async () => { throw new AppError(503, 'AI reports are not configured.'); } } });
+  const res = await request(app).post('/api/matchmaking')
+    .send({ person1: { ...birth, name: 'Ravi' }, person2: { ...birth, dob: '1996-11-02' } }).expect(200);
+  assert.equal(res.body.report, null);
+  assert.match(res.body.reportError, /not configured/);
+  assert.equal(res.body.gunaMilan.kootas.length, 8);
+});
+
 test('full Kundli report has every section', async () => {
   const { app } = buildTestApp();
   const res = await request(app).post('/api/kundli').send(birth).expect(200);
@@ -80,12 +89,6 @@ test('AI endpoints accept only English or Hindi', async () => {
   await request(app).post('/api/kundli/interpretation').send({ ...birth, lang: 'hi' }).expect(200);
   assert.equal(seen, 'hi');
   await request(app).post('/api/predictions').send({ ...birth, lang: 'fr' }).expect(400);
-});
-
-test('analyze accepts a partner with only name and date', async () => {
-  const { app } = buildTestApp();
-  const res = await request(app).post('/api/analyze').send({ person1: birth, person2: { name: 'Ravi', dob: '1994-01-02' } }).expect(200);
-  assert.equal(typeof res.body.compatibility.score, 'number');
 });
 
 test('numerology works without birth place', async () => {

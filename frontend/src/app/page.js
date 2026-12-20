@@ -31,7 +31,8 @@ export default function Home() {
           {/* Navigation Links */}
           <nav className="hidden md:flex items-center gap-8 text-sm tracking-widest uppercase font-serif text-slate-300">
             <Link href="/" className="text-gold transition-colors">Home</Link>
-            <Link href="/birth-chart" className="hover:text-gold transition-colors">Birth Chart</Link>
+            <Link href="/kundli" className="hover:text-gold transition-colors">Kundli</Link>
+            <Link href="/matchmaking" className="hover:text-gold transition-colors">Matching</Link>
             <Link href="/ai-predictions" className="hover:text-gold transition-colors">AI Predictions</Link>
             <Link href="/palm-reading" className="hover:text-gold transition-colors">Palm Reading</Link>
             <Link href="/learning" className="hover:text-gold transition-colors">Learning</Link>
@@ -79,10 +80,10 @@ export default function Home() {
               </Link>
               
               <Link 
-                href="/birth-chart" 
+                href="/kundli" 
                 className="border border-gold/40 hover:border-gold text-gold hover:text-white px-8 py-4 rounded font-serif font-semibold hover:bg-gold/5 transition-all text-center flex items-center justify-center gap-2"
               >
-                <span>Explore Birth Chart</span>
+                <span>Free Kundli Report</span>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                 </svg>
@@ -482,6 +483,8 @@ export default function Home() {
           <div className="lg:col-span-2 space-y-4">
             <h4 className="font-serif text-white text-sm font-bold tracking-wider uppercase">Product</h4>
             <ul className="space-y-2.5 text-sm">
+              <li><Link href="/kundli" className="hover:text-gold transition-colors">Kundli Report</Link></li>
+              <li><Link href="/matchmaking" className="hover:text-gold transition-colors">Kundli Matching</Link></li>
               <li><Link href="/ai-predictions" className="hover:text-gold transition-colors">AI Predictions</Link></li>
               <li><Link href="/birth-chart" className="hover:text-gold transition-colors">Birth Chart</Link></li>
               <li><Link href="/palm-reading" className="hover:text-gold transition-colors">Palm Reading</Link></li>

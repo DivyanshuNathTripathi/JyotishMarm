@@ -1,7 +1,8 @@
 const express = require('express');
 const { z, parse, birthSchema, namedBirthSchema, dateString } = require('../lib/validation');
-const { getMulyank, getBhagyank, getAdvancedScore } = require('../utils/numerology');
+const { getMulyank, getBhagyank } = require('../utils/numerology');
 const { gunaMilan } = require('../astro');
+const { AppError } = require('../lib/errors');
 const { getMulyankMeaning, getBhagyankMeaning, getTailoredRemedies, getPlanetInsight } = require('../utils/content');
 
 /**
@@ -61,10 +62,18 @@ function astroRoutes({ kundli, ai, places, limits }) {
     const manglikMatch = affected(manglik.boy) === affected(manglik.girl);
     const nump1 = numerologyOf(person1.dob);
     const nump2 = numerologyOf(person2.dob);
-    const report = await ai.generateAstrologyReport({
-      person1, person2, astrology: astp1, numerology: { p1: nump1, p2: nump2 },
-      compatibility: { gunaMilan: milan, manglik }, lang,
-    });
+    // Guna Milan stands on its own; if the AI is unavailable, return the match without the reading.
+    let report = null;
+    let reportError = null;
+    try {
+      report = await ai.generateAstrologyReport({
+        person1, person2, astrology: astp1, numerology: { p1: nump1, p2: nump2 },
+        compatibility: { gunaMilan: milan, manglik }, lang,
+      });
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      reportError = error.message;
+    }
     res.json({
       person1, person2,
       astrology: { p1: astp1, p2: astp2 },
@@ -72,6 +81,7 @@ function astroRoutes({ kundli, ai, places, limits }) {
       manglik: { ...manglik, compatible: manglikMatch },
       score: Math.round((milan.total / 36) * 100),
       report,
+      reportError,
     });
   });
 
@@ -100,24 +110,6 @@ function astroRoutes({ kundli, ai, places, limits }) {
   router.post('/palm-reading', limits.ai, async (req, res) => {
     const { image } = parse(z.object({ image: z.string({ error: 'Palm image is required.' }) }), req.body);
     res.json({ success: true, analysis: await ai.generatePalmReading(image) });
-  });
-
-  // Older combined endpoint, still used by the /kundli page.
-  router.post('/analyze', limits.ai, async (req, res) => {
-    const person1 = parse(namedBirthSchema, req.body?.person1);
-    // The partner is only used for numerology here, so name and date are enough.
-    const person2 = req.body?.person2?.dob
-      ? parse(z.object({ name: z.string().trim().min(1, 'Partner name is required.').max(100), dob: dateString }), req.body.person2)
-      : undefined;
-    const astrology = await kundli(person1);
-    const numerology = { p1: numerologyOf(person1.dob) };
-    let compatibility = null;
-    if (person2) {
-      numerology.p2 = numerologyOf(person2.dob);
-      compatibility = { score: getAdvancedScore(numerology.p1, numerology.p2) };
-    }
-    const report = await ai.generateAstrologyReport({ person1, person2, astrology, numerology, compatibility });
-    res.json({ astrology, numerology, compatibility, report, person1, person2 });
   });
 
   return router;

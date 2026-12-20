@@ -23,8 +23,8 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>Services we share data with</h2>
+        <p>Charts, dashas and matching are calculated on our own servers. We use these services for the rest:</p>
         <ul>
-          <li>Prokerala: birth date, time and coordinates, to calculate planetary positions.</li>
           <li>Groq and Google (Gemini): chart details or palm photos, to write AI reports and readings.</li>
           <li>OpenStreetMap (Nominatim): the place names you search for.</li>
           <li>Our SMS provider: your mobile number, to deliver sign-in codes.</li>

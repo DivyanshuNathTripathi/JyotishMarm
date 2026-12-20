@@ -60,3 +60,24 @@ body {
   font-family: var(--primary-sans);
 }
 
+
+/* Kundli report: print / "Download PDF" as a clean, light A4 document. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  body > div { background: #fff !important; min-height: 0 !important; }
+  .print-report { max-width: none !important; padding: 0 !important; }
+  .print-report, .print-report * {
+    color: #1a1a1a !important;
+    background: transparent !important;
+    border-color: #d6d3cc !important;
+    box-shadow: none !important;
+  }
+  .print-report h1, .print-report h2, .print-report figcaption { color: #7a5a14 !important; }
+  .print-report svg text { fill: #1a1a1a !important; }
+  .print-report svg polygon, .print-report svg rect { stroke: #7a5a14 !important; }
+  .report-section, .report-card, .report-chart, tr { break-inside: avoid; }
+  .report-section { padding: 0 !important; border: none !important; margin-bottom: 8mm; }
+  details > summary { list-style: none; }
+  details:not([open]) > *:not(summary) { display: none; }
+}
